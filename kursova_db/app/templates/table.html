@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ TABLE_UA[t] }} — Батончик{% endblock %}
+{% block body %}
+<h1 class="page">{{ TABLE_UA[t] }} <span class="tag">{{ t }}</span></h1>
+<p class="lead">{{ tm.comment }}. Записів: {{ total }}.</p>
+<form class="bar" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Пошук у всіх полях…">
+  {% for col, opts in tm.options.items() %}<select name="f_{{ col }}" style="width:auto" title="{{ col }}"><option value="">{{ col }}: усі</option>{% for o in opts %}<option value="{{ o }}" {{ 'selected' if active.get(col) == o }}>{{ o }}</option>{% endfor %}</select>{% endfor %}
+  <button class="sec" type="submit">Знайти</button>
+  {% if q or active %}<a class="btn sec" href="{{ url_for('table_list', t=t) }}">Скинути</a>{% endif %}
+  <span style="flex:1"></span>
+  <a class="btn sec" href="{{ url_for('table_csv', t=t, q=q, sort=sort, **fq) }}" title="Завантажити таблицю для Excel">⬇ CSV</a>
+  <a class="btn" href="{{ url_for('row_new', t=t) }}">+ Додати запис</a>
+</form>
+<div class="tablewrap"><table>
+  <tr>{% for c in tm.columns %}<th title="{{ c.comment }}"><a href="{{ url_for('table_list', t=t, q=q, sort=c.name, dir=('asc' if (sort == c.name and direction == 'DESC') else 'desc')) }}">{{ c.name }}{% if sort == c.name %} {{ '▼' if direction == 'DESC' else '▲' }}{% endif %}</a></th>{% endfor %}<th></th></tr>
+  {% for r in rows %}<tr>
+    {% for c in tm.columns %}{% set v = r[c.name] %}
+      {% if c.name in tm.fks and v is not none %}<td class="cell"><span class="id">#{{ v }}</span> {{ labels.get(c.name, {}).get(v, '') }}</td>
+      {% else %}<td class="cell {{ 'num' if v is number and v is not boolean }}" title="{{ v|fmt if v is string and v|length > 40 }}">{{ v|fmt }}</td>{% endif %}
+    {% endfor %}
+    <td style="white-space:nowrap">
+      {% if tm.pk %}<a class="btn sm sec" href="{{ url_for('row_edit', t=t, key=pk_of(r)) }}">Змінити</a>
+      <form class="inline" method="post" action="{{ url_for('row_delete', t=t, key=pk_of(r)) }}" onsubmit="return confirm('Видалити запис?')"><button class="sm danger" type="submit">Видалити</button></form>{% endif %}
+    </td></tr>
+  {% else %}<tr><td colspan="{{ tm.columns|length + 1 }}" style="color:var(--muted)">Нічого не знайдено.</td></tr>{% endfor %}
+</table></div>
+<div class="pager">
+  {% if page > 1 %}<a class="btn sm sec" href="{{ url_for('table_list', t=t, q=q, sort=sort, dir=direction|lower, page=page-1, **fq) }}">← Назад</a>{% endif %}
+  <span>Сторінка {{ page }} з {{ pages }}</span>
+  {% if page < pages %}<a class="btn sm sec" href="{{ url_for('table_list', t=t, q=q, sort=sort, dir=direction|lower, page=page+1, **fq) }}">Далі →</a>{% endif %}
+</div>
+{% endblock %}

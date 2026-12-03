@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block body %}
+<h1 class="page">{{ 'Новий запис' if creating else 'Редагування запису' }} <span class="tag">{{ t }}</span></h1>
+<p class="lead">{{ TABLE_UA[t] }}. Поля з * обов'язкові; порожні поля зі значенням за замовчуванням заповнить база даних.</p>
+<form method="post" class="card">
+  <div class="formgrid">
+  {% for f in fields %}
+    <div class="field" {% if f.kind in ('textarea',) %}style="grid-column:1/-1"{% endif %}>
+      <label for="f_{{ f.name }}">{{ f.name }}{% if f.required %} <span class="req">*</span>{% endif %}</label>
+      {% if f.kind == 'select' %}
+        <select id="f_{{ f.name }}" name="{{ f.name }}" {{ 'disabled' if f.readonly }}>{% for v, l in f.options %}<option value="{{ v }}" {{ 'selected' if v|string == f.value }}>{{ l }}</option>{% endfor %}</select>
+      {% elif f.kind == 'textarea' %}
+        <textarea id="f_{{ f.name }}" name="{{ f.name }}" {{ 'readonly' if f.readonly }}>{{ f.value }}</textarea>
+      {% elif f.kind == 'checkbox' %}
+        <input id="f_{{ f.name }}" type="checkbox" name="{{ f.name }}" {{ 'checked' if f.value }}>
+      {% else %}
+        <input id="f_{{ f.name }}" type="{{ f.kind }}" name="{{ f.name }}" value="{{ f.value }}" {% if f.maxlength %}maxlength="{{ f.maxlength }}"{% endif %} {% if f.step %}step="{{ f.step }}"{% endif %} {{ 'readonly' if f.readonly }}>
+      {% endif %}
+      {% if f.comment %}<small>{{ f.comment }}{% if f.default and not creating is false %}{% endif %}</small>{% endif %}
+    </div>
+  {% endfor %}
+  </div>
+  <button type="submit">Зберегти</button> <a class="btn sec" href="{{ url_for('table_list', t=t) }}">Скасувати</a>
+</form>
+{% endblock %}

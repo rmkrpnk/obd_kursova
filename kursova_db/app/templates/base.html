@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Батончик — панель{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"></head>
+<body><div class="layout">
+<aside>
+  <h1>🍫 Батончик</h1><div class="sub">Панель керування каналом</div>
+  <a href="{{ url_for('index') }}" class="{{ 'on' if request.endpoint == 'index' }}">Огляд</a>
+  <a href="{{ url_for('posts') }}" class="{{ 'on' if request.endpoint == 'posts' }}">Стрічка постів</a>
+  <a href="{{ url_for('search') }}" class="{{ 'on' if request.endpoint == 'search' }}">Пошук новин</a>
+  <a href="{{ url_for('publish') }}" class="{{ 'on' if request.endpoint == 'publish' }}">Черга чернеток</a>
+  <a href="{{ url_for('queries') }}" class="{{ 'on' if request.endpoint in ('queries','query_run') }}">Інформаційні запити</a>
+  <h2>Таблиці</h2>
+  {% for t in nav_tables %}<a href="{{ url_for('table_list', t=t) }}" class="{{ 'on' if (t == (request.view_args or {}).get('t')) }}">{{ TABLE_UA[t] }}<em>{{ nav_counts.get(t, '') }}</em></a>{% endfor %}
+  {% if demo_mode %}<div class="demo">Режим демо: частина даних синтетична</div>{% endif %}
+</aside>
+<main>
+  {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+  {% block body %}{% endblock %}
+</main></div></body></html>

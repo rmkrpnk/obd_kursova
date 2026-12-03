@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<h1 class="page">Пошук новин</h1>
+<p class="lead">Параметризований запит: фільтри поєднуються через AND; значення передаються як параметри (захист від SQL-ін'єкцій).</p>
+<form method="get" class="card"><div class="filters">
+  <div><label>Слово в заголовку</label><input type="search" name="q" value="{{ a.q }}" placeholder="наприклад, GTA"></div>
+  <div><label>Джерело</label><select name="source"><option value="">Усі</option>{% for s in sources %}<option value="{{ s.source_id }}" {{ 'selected' if a.source == s.source_id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+  <div><label>Статус</label><select name="status"><option value="">Усі</option>{% for s in statuses %}<option {{ 'selected' if a.status == s }}>{{ s }}</option>{% endfor %}</select></div>
+  <div><label>Тег</label><select name="tag"><option value="">Усі</option>{% for t in tags %}<option value="{{ t.tag_id }}" {{ 'selected' if a.tag == t.tag_id|string }}>{{ t.name }}</option>{% endfor %}</select></div>
+  <div><label>Знайдено від</label><input type="date" name="date_from" value="{{ a.date_from }}"></div>
+  <div><label>Знайдено до</label><input type="date" name="date_to" value="{{ a.date_to }}"></div>
+  <div><button type="submit">Шукати</button> <a class="btn sec" href="{{ url_for('search') }}">Скинути</a></div>
+</div></form>
+{% if error %}<div class="flash err">{{ error }}</div>{% endif %}
+<p class="lead">Знайдено: {{ rows|length }}{{ ' (показано перші 100)' if rows|length == 100 }}</p>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Заголовок</th><th>Джерело</th><th>Статус</th><th>Buzz</th><th>Оцінка</th><th>Теги</th><th>Знайдено</th></tr>
+  {% for r in rows %}<tr><td>{{ r.article_id }}</td><td class="cell">{{ r.title }}</td><td>{{ r.source }}</td><td><span class="tag">{{ r.status }}</span></td><td class="num">{{ r.buzz }}</td><td class="num">{{ r.viral_score }}</td><td class="cell">{{ r.tags or '' }}</td><td>{{ r.fetched_at|fmt }}</td></tr>
+  {% else %}<tr><td colspan="8" style="color:var(--muted)">Нічого не знайдено.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

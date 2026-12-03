@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<h1 class="page">Інформаційно-пошукові запити</h1>
+<p class="lead">{{ queries|length }} запитів до бази даних: JOIN, групування, підзапити, віконні функції, повнотекстовий пошук. Текст SQL — у файлі <code>queries/queries.sql</code>.</p>
+<div class="qlist">{% for q in queries %}<a class="q" href="{{ url_for('query_run', n=q.n) }}"><span class="n">{{ q.n }}</span>{{ q.title }}<small>{{ q.desc }}</small></a>{% endfor %}</div>
+{% endblock %}

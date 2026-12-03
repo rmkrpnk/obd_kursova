@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h1 class="page">Запит {{ q.n }}. {{ q.title }}</h1>
+<p class="lead">{{ q.desc }}</p>
+<pre class="sql">{{ q.sql }};</pre>
+{% if error %}<div class="flash err">{{ error }}</div>{% else %}
+<p class="lead">Рядків: {{ rows|length }} · виконано за {{ ms }} мс</p>
+<div class="tablewrap"><table>
+  <tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr>
+  {% for r in rows %}<tr>{% for c in cols %}{% set v = r[c] %}<td class="{{ 'num' if v is number and v is not boolean }}">{{ v|fmt }}</td>{% endfor %}</tr>
+  {% else %}<tr><td style="color:var(--muted)">Порожній результат.</td></tr>{% endfor %}
+</table></div>{% endif %}
+<p style="margin-top:16px"><a class="btn sec" href="{{ url_for('queries') }}">← Усі запити</a>
+{% if q.n > 1 %}<a class="btn sec" href="{{ url_for('query_run', n=q.n-1) }}">Попередній</a>{% endif %}
+<a class="btn sec" href="{{ url_for('query_run', n=q.n+1) }}">Наступний</a></p>
+{% endblock %}

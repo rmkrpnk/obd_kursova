@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="head">
+  <div><h1 class="page">Огляд каналу</h1>
+  <p class="lead">Джерела → новини → чернетки → публікації. Показники рахуються з бази на льоту.</p></div>
+  <div class="sync {{ 'bad' if sync and not sync.ok }}">
+    {% if sync %}{% if sync.ok %}<b>● Синхронізовано з ботом</b> {{ sync.ago }}{% else %}<b>● Помилка синхронізації</b> {{ sync.ago }}<br><small>{{ sync.error }}</small>{% endif %}
+    {% else %}<b>○ Синхронізація не запускалась</b><br><small>дані введені вручну / демо</small>{% endif %}
+  </div>
+</div>
+<div class="kpis">
+  <div class="kpi"><b>{{ kpi.pubs|thousands }}</b><span>публікацій усього</span><small>{{ kpi.pubs7 }} за останні 7 днів</small></div>
+  <div class="kpi"><b>{{ kpi.views|thousands }}</b><span>переглядів усього</span><small>у середньому {{ kpi.avg_views|thousands }} на пост</small></div>
+  <div class="kpi"><b>{{ kpi.reactions|thousands }}</b><span>реакцій</span></div>
+  <div class="kpi"><b>{{ kpi.queue }}</b><span>чернеток у черзі</span><small><a href="{{ url_for('publish') }}">відкрити чергу →</a></small></div>
+  <div class="kpi"><b>{{ kpi.articles|thousands }}</b><span>новин у базі</span><small>{{ kpi.sources }} активних джерел</small></div>
+  {% if kpi.subs %}<div class="kpi"><b>{{ kpi.subs|thousands }}</b><span>підписників</span></div>{% endif %}
+</div>
+
+<div class="card"><div class="ct">Перегляди за днями <span class="lead">(30 днів; підказка — кількість постів)</span></div>
+  <div class="chart">{% for d in days %}<div title="{{ d.day.strftime('%d.%m') }}: {{ d.posts }} пост(ів), {{ d.views|thousands }} переглядів">
+    <i style="height:{{ ((d.views|float) / day_peak * 100)|round|int }}px"></i>{{ d.day.strftime('%d') if loop.index0 % 2 == 0 else '' }}</div>{% endfor %}</div></div>
+
+<div class="grid2">
+  <div class="card"><div class="ct">Джерела за середніми переглядами</div>
+    {% for r in top_sources %}<div class="hb"><span class="n">{{ r.name }}</span><span class="t"><i style="width:{{ ((r.avg_views or 0)|float / src_peak * 100)|round|int }}%"></i></span><b>{{ (r.avg_views or 0)|thousands }}</b><small>{{ r.posts }} п.</small></div>
+    {% else %}<p class="lead">Ще немає публікацій, прив'язаних до джерел.</p>{% endfor %}</div>
+  <div class="card"><div class="ct">Типи постів</div>
+    {% for r in kinds %}<div class="hb"><span class="n">{{ r.kind }}</span><span class="t"><i style="width:{{ ((r.avg_views or 0)|float / kind_peak * 100)|round|int }}%"></i></span><b>{{ (r.avg_views or 0)|thousands }}</b><small>{{ r.posts }} п.</small></div>
+    {% else %}<p class="lead">Немає даних.</p>{% endfor %}
+    <div class="ct" style="margin-top:16px">Кращий час (середні перегляди за годиною, Київ)</div>
+    <div class="chart mini">{% for r in hours %}<div title="{{ '%02d'|format(r.h) }}:00 — {{ r.avg_views|thousands }} (постів: {{ r.posts }})"><i style="height:{{ ((r.avg_views|float) / hour_peak * 60)|round|int }}px"></i>{{ r.h if r.h % 3 == 0 else '' }}</div>{% endfor %}</div></div>
+</div>
+
+<div class="grid2">
+  <div class="card"><div class="ct">Найкращі пости</div>
+    {% for r in best %}<div class="li"><div>{% if r.channel_msg_id > 0 %}<a href="https://t.me/{{ r.handle }}/{{ r.channel_msg_id }}" target="_blank" rel="noopener">{{ r.title }}</a>{% else %}{{ r.title }}{% endif %}<small>{{ r.published_at|fmt }}</small></div><b>{{ r.views|thousands }}</b></div>
+    {% else %}<p class="lead">Немає публікацій.</p>{% endfor %}</div>
+  <div class="card"><div class="ct">Черга чернеток</div>
+    {% for r in queue %}<div class="li"><div><a href="{{ url_for('row_edit', t='draft', key=r.draft_id) }}">{{ r.title }}</a><small>{{ r.source or '—' }} · {{ r.age_hours|int }} год</small></div><span class="tag">{{ r.status }}</span></div>
+    {% else %}<p class="lead">Черга порожня.</p>{% endfor %}</div>
+</div>
+{% endblock %}

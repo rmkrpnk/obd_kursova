@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:16
+    container_name: batonchik_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-batonchik}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-batonchik}
+      POSTGRES_DB: ${POSTGRES_DB:-batonchik}
+      TZ: Europe/Kyiv
+      LOAD_DEMO: ${LOAD_DEMO:-1}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./demo:/demo:ro
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: ./app
+    container_name: batonchik_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-batonchik}:${POSTGRES_PASSWORD:-batonchik}@db:5432/${POSTGRES_DB:-batonchik}
+      SECRET_KEY: ${SECRET_KEY:-change-me}
+      APP_USER: ${APP_USER:-}
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      LOAD_DEMO: ${LOAD_DEMO:-1}
+    volumes:
+      - ./queries:/queries:ro
+      - syncstate:/state:ro
+    ports:
+      - "${APP_BIND:-127.0.0.1:5000}:5000"
+
+  sync:
+    profiles: ["bot"]
+    build: ./app
+    container_name: batonchik_sync
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["python", "sync_bot.py", "/botdata/batonchik.db", "--loop", "${SYNC_INTERVAL:-600}"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-batonchik}:${POSTGRES_PASSWORD:-batonchik}@db:5432/${POSTGRES_DB:-batonchik}
+      CHANNEL_HANDLE: ${CHANNEL_HANDLE:-batonchiknews}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ${BOT_DATA_DIR:-./bot_data}:/botdata
+      - syncstate:/state
+
+volumes:
+  pgdata:
+  syncstate:

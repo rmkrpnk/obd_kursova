@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Стрічка постів — Батончик{% endblock %}
+{% block body %}
+<h1 class="page">Стрічка постів</h1>
+<p class="lead">Усі опубліковані пости каналу з переглядами й реакціями. Знайдено: {{ total }}.</p>
+<form class="bar" method="get">
+  <input type="search" name="q" value="{{ a.q }}" placeholder="Текст або заголовок…">
+  <select name="kind" style="width:150px"><option value="">Усі типи</option>{% for k in kinds %}<option value="{{ k }}" {{ 'selected' if a.kind == k }}>{{ k }}</option>{% endfor %}</select>
+  <select name="source" style="width:200px"><option value="">Усі джерела</option>{% for s in sources %}<option value="{{ s.source_id }}" {{ 'selected' if a.source == s.source_id|string }}>{{ s.name }}</option>{% endfor %}</select>
+  <select name="sort" style="width:170px"><option value="">Спочатку нові</option><option value="views" {{ 'selected' if a.sort == 'views' }}>За переглядами</option><option value="reactions" {{ 'selected' if a.sort == 'reactions' }}>За реакціями</option></select>
+  <button class="sec" type="submit">Показати</button>
+  {% if a.q or a.kind or a.source or a.sort %}<a class="btn sec" href="{{ url_for('posts') }}">Скинути</a>{% endif %}
+</form>
+{% for r in rows %}
+<div class="post">
+  <div class="pm"><span class="tag">{{ r.kind }}</span>{% if r.media_type %}<span class="tag">{{ r.media_type }}</span>{% endif %}<span>{{ r.published_at|fmt }}</span>{% if r.source %}<span>· {{ r.source }}</span>{% endif %}
+    <span class="st">👁 <b>{{ r.views|thousands }}</b>{% if r.views_24h %} <small>({{ r.views_24h|thousands }} за добу)</small>{% endif %} &nbsp;❤️ <b>{{ r.reactions }}</b></span></div>
+  <div class="pb">{{ r.body|truncate(420) }}</div>
+  <div class="pa">{% if r.channel_msg_id > 0 %}<a href="https://t.me/{{ r.handle }}/{{ r.channel_msg_id }}" target="_blank" rel="noopener">Відкрити в Telegram ↗</a>{% endif %}
+    <a href="{{ url_for('row_edit', t='draft', key=r.draft_id) }}">Чернетка #{{ r.draft_id }}</a>
+    <a href="{{ url_for('row_edit', t='publication', key=r.publication_id) }}">Статистика</a></div>
+</div>
+{% else %}<div class="card"><p class="lead" style="margin:0">Постів за цими умовами немає.</p></div>{% endfor %}
+<div class="pager">
+  {% if page > 1 %}<a class="btn sm sec" href="{{ url_for('posts', q=a.q, kind=a.kind, source=a.source, sort=a.sort, page=page-1) }}">← Назад</a>{% endif %}
+  <span>Сторінка {{ page }} з {{ pages }}</span>
+  {% if page < pages %}<a class="btn sm sec" href="{{ url_for('posts', q=a.q, kind=a.kind, source=a.source, sort=a.sort, page=page+1) }}">Далі →</a>{% endif %}
+</div>
+{% endblock %}

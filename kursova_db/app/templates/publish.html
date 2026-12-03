@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1 class="page">Публікація чернеток</h1>
+<p class="lead">Кнопка викликає збережену функцію <code>publish_draft()</code>: в одній транзакції додається публікація, а тригер <code>trg_publication_sync</code> переводить чернетку й новину у статус «published».</p>
+<div class="tablewrap"><table>
+  <tr><th>№</th><th>Статус</th><th>Заголовок</th><th>Джерело</th><th>Вік, год</th><th>Опублікувати</th></tr>
+  {% for r in queue %}<tr><td>{{ r.draft_id }}</td><td><span class="tag">{{ r.status }}</span></td><td class="cell">{{ r.title }}</td><td>{{ r.source or '—' }}</td><td class="num">{{ r.age_hours }}</td>
+    <td><form method="post" style="display:flex;gap:6px;align-items:center">
+      <input type="hidden" name="draft_id" value="{{ r.draft_id }}">
+      <select name="channel_id" style="width:140px">{% for c in channels %}<option value="{{ c.channel_id }}">@{{ c.handle }}</option>{% endfor %}</select>
+      <input type="number" name="msg_id" value="{{ nxt + loop.index0 }}" style="width:90px" title="Номер повідомлення в каналі">
+      <button class="sm" type="submit">Опублікувати</button></form></td></tr>
+  {% else %}<tr><td colspan="6" style="color:var(--muted)">Черга порожня.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
